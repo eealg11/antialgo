@@ -1,0 +1,38 @@
+# Virtual Environment
+algorithm-class-env/
+.venv/
+venv/
+env/
+
+# Python cache & artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Google API Credentials & Tokens
+credentials.json
+token.json
+client_secret*.json
+
+# Environment variables
+.env
+.env.*
+!.env.example
+.env.local
+.clasprc.json
+
+# macOS
+.DS_Store
+
+# IDEs
+.idea/
+.vscode/*
+!.vscode/settings.json
+
+# Stray local directories
+exec -l /
+*.log
