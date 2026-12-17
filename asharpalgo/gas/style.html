@@ -1,0 +1,261 @@
+<style>
+/**
+ * style.html
+ * Stitch "Pathfinder Studio" 디자인 시스템 기반 스타일시트
+ * - Dark(기본) / Light 테마 전환 지원
+ * - 상단 네비게이션 도로망 뷰(Teal 강조) 및 하단 A* 동작 모형 그래프(Amber 강조) 스타일 정의
+ */
+
+:root {
+  /* Light Theme Palette */
+  --bg-surface: #f8fafc;
+  --bg-surface-low: #f1f5f9;
+  --bg-surface-container: #ffffff;
+  --bg-surface-high: #e2e8f0;
+  --bg-surface-highest: #cbd5e1;
+  --bg-canvas: #f1f5f9;
+  --border-subtle: #cbd5e1;
+  --border-strong: #94a3b8;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --accent-teal: #0d9488;
+  --accent-teal-container: #14b8a6;
+  --accent-teal-soft: rgba(20, 184, 166, 0.14);
+  --accent-amber: #d97706;
+  --accent-amber-container: #f59e0b;
+  --accent-amber-soft: rgba(245, 158, 11, 0.14);
+  --accent-emerald: #059669;
+  --accent-emerald-soft: rgba(16, 185, 129, 0.14);
+  --accent-rose: #e11d48;
+  --edge-unvisited: #94a3b8;
+  --node-unvisited-fill: #ffffff;
+  --node-unvisited-stroke: #94a3b8;
+  --grid-line: rgba(100, 116, 139, 0.16);
+}
+
+html.dark {
+  /* Dark Theme Palette (Stitch Pathfinder Studio Exact Tokens) */
+  --bg-surface: #0b1326;
+  --bg-surface-low: #131b2e;
+  --bg-surface-container: #171f33;
+  --bg-surface-high: #222a3d;
+  --bg-surface-highest: #2d3449;
+  --bg-canvas: #060e20;
+  --border-subtle: #3c4947;
+  --border-strong: #536461;
+  --text-main: #dae2fd;
+  --text-muted: #bbcac6;
+  --accent-teal: #4fdbc8;
+  --accent-teal-container: #14b8a6;
+  --accent-teal-soft: rgba(79, 219, 200, 0.15);
+  --accent-amber: #ffb95f;
+  --accent-amber-container: #ee9800;
+  --accent-amber-soft: rgba(255, 185, 95, 0.15);
+  --accent-emerald: #4edea3;
+  --accent-emerald-soft: rgba(78, 222, 163, 0.15);
+  --accent-rose: #ffb4ab;
+  --edge-unvisited: #3c4947;
+  --node-unvisited-fill: #171f33;
+  --node-unvisited-stroke: #64748b;
+  --grid-line: rgba(60, 73, 71, 0.22);
+}
+
+@layer base {
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-surface);
+    color: var(--text-main);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    overscroll-behavior: none;
+  }
+}
+
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+  vertical-align: middle;
+}
+
+/* 공통 표면/카드/입력 유틸리티 */
+.app-surface { background-color: var(--bg-surface); color: var(--text-main); }
+.app-surface-low { background-color: var(--bg-surface-low); }
+.app-canvas { background-color: var(--bg-canvas); }
+
+.app-card {
+  background-color: var(--bg-surface-container);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+}
+
+.app-subcard {
+  background-color: var(--bg-surface-low);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+}
+
+.app-input {
+  background-color: var(--bg-canvas);
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.app-input:focus {
+  outline: none;
+  border-color: var(--accent-teal);
+  box-shadow: 0 0 0 2px var(--accent-teal-soft);
+}
+
+.app-btn-secondary {
+  background-color: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+  transition: all 150ms ease;
+}
+
+.app-btn-secondary:hover:not(:disabled) {
+  background-color: var(--bg-surface-high);
+  color: var(--text-main);
+}
+
+.app-btn-secondary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.font-mono-tabular {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 지도 그리드 배경 (Stitch map-grid-bg) */
+.map-grid-bg {
+  background-color: var(--bg-canvas);
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* 스크롤바 최소화 */
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 9999px;
+}
+
+/* ============================================================================
+   상단 네비게이션 도로망 SVG 스타일 (Teal 중심)
+   ============================================================================ */
+
+.nav-edge {
+  transition: stroke 220ms ease, stroke-width 220ms ease, opacity 220ms ease;
+  stroke-linecap: round;
+}
+
+.nav-edge-base {
+  stroke: var(--edge-unvisited);
+  stroke-width: 3;
+  opacity: 0.65;
+}
+
+.nav-edge-candidate {
+  stroke: var(--accent-teal-container);
+  stroke-width: 2.8;
+  stroke-dasharray: 6 6;
+  opacity: 0.85;
+  animation: route-dash 1.1s linear infinite;
+}
+
+.nav-edge-path {
+  stroke: var(--accent-teal);
+  stroke-width: 5.5;
+  opacity: 1;
+  filter: drop-shadow(0 0 6px rgba(79, 219, 200, 0.5));
+}
+
+@keyframes route-dash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+/* ============================================================================
+   하단 A* 알고리즘 동작 모형 그래프 SVG 스타일 (미방문 / Open / Closed / Current / Path)
+   ============================================================================ */
+
+.astar-edge {
+  transition: stroke 220ms ease, stroke-width 220ms ease, opacity 220ms ease;
+  stroke-linecap: round;
+}
+
+.astar-edge-base {
+  stroke: var(--edge-unvisited);
+  stroke-width: 2;
+  opacity: 0.55;
+}
+
+.astar-edge-candidate {
+  stroke: var(--accent-amber);
+  stroke-width: 2.4;
+  stroke-dasharray: 5 4;
+  opacity: 0.8;
+}
+
+.astar-edge-active {
+  stroke: var(--accent-amber);
+  stroke-width: 4;
+  opacity: 1;
+  filter: drop-shadow(0 0 6px rgba(255, 185, 95, 0.65));
+}
+
+.astar-edge-path {
+  stroke: var(--accent-amber);
+  stroke-width: 3.8;
+  opacity: 0.98;
+}
+
+.astar-node-circle {
+  transition: fill 220ms ease, stroke 220ms ease, stroke-width 220ms ease;
+}
+
+.astar-node-unvisited {
+  fill: var(--node-unvisited-fill);
+  stroke: var(--node-unvisited-stroke);
+  stroke-width: 2;
+}
+
+.astar-node-open {
+  fill: var(--bg-canvas);
+  stroke: var(--accent-amber);
+  stroke-width: 2.2;
+  stroke-dasharray: 4 2;
+}
+
+.astar-node-closed {
+  fill: rgba(78, 222, 163, 0.14);
+  stroke: var(--accent-emerald);
+  stroke-width: 2.2;
+}
+
+.astar-node-current {
+  fill: rgba(255, 185, 95, 0.24);
+  stroke: var(--accent-amber);
+  stroke-width: 3.2;
+  filter: drop-shadow(0 0 8px rgba(255, 185, 95, 0.55));
+}
+
+.astar-node-path {
+  fill: rgba(79, 219, 200, 0.2);
+  stroke: var(--accent-teal);
+  stroke-width: 3;
+}
+</style>
