@@ -1,0 +1,61 @@
+name: Deploy A* PathFinder Server to Cloud Run & Sync GAS URL
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'asharpalgo/server/**'
+      - '.github/workflows/deploy-asharpalgo.yml'
+  workflow_dispatch:
+
+env:
+  SERVICE_NAME: asharpalgo-server
+  REGION: us-central1
+
+jobs:
+  deploy-and-sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Deploy to Cloud Run
+        id: deploy
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ env.SERVICE_NAME }}
+          region: ${{ env.REGION }}
+          source: ./asharpalgo/server
+          env_vars: |
+            GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
+          flags: '--allow-unauthenticated --port=8080'
+
+      - name: Smoke test Cloud Run /health
+        run: |
+          SERVICE_URL="${{ steps.deploy.outputs.url }}"
+          STATUS_CODE=$(curl -sS -o /dev/null -w "%{http_code}" "${SERVICE_URL}/health")
+          echo "Cloud Run /health HTTP ${STATUS_CODE}"
+          test "${STATUS_CODE}" -eq 200
+
+      - name: Register URL to GAS Properties (gas-url-sync)
+        env:
+          SERVICE_URL: ${{ steps.deploy.outputs.url }}
+          GAS_WEBHOOK_URL: ${{ secrets.GAS_WEBHOOK_URL }}
+        run: |
+          # GAS 302 echo 리다이렉트에서 GET으로 전환되도록 -X POST 없이 -L을 사용한다.
+          RESP=$(curl -sS -L \
+            -H "Content-Type: application/json" \
+            -d "{\"serviceName\": \"${SERVICE_NAME}\", \"serviceUrl\": \"${SERVICE_URL}\"}" \
+            "${GAS_WEBHOOK_URL}")
+          echo "GAS sync response: ${RESP}"
+          echo "${RESP}" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d.get('success') is True, d"
